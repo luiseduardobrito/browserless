@@ -123,8 +123,14 @@ export class HTTPServer extends EventEmitter {
     this.logger.error(`Error handling request: ${e}\n${e.stack}`);
 
     // Full details are logged above — don't echo internals (paths, stack
-    // fragments, library errors) back to the client.
-    return writeResponse(res, 500, 'Internal Server Error');
+    // fragments, library errors) back to the client, unless asked to.
+    return writeResponse(
+      res,
+      500,
+      process.env.EXPOSE_ERRORS === 'true'
+        ? e.toString()
+        : 'Internal Server Error',
+    );
   }
 
   /**

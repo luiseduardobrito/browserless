@@ -49,6 +49,16 @@ usage, limitations, what was measured, browser updates and upstream merges.
 Chrome and Edge extend the Chromium classes but keep their own executables, so
 the stealth defaults don't apply to them.
 
+## Error details
+
+`EXPOSE_ERRORS=true` puts the cause of a 500 back in the response, for clients
+that read it. See [STEALTH.md](STEALTH.md#variables).
+
+| File                        | Change                                             |
+| --------------------------- | -------------------------------------------------- |
+| `src/server.ts` (edited)    | `handleErrorRequest` returns the error text if set |
+| `src/expose-errors.spec.ts` | Tests with the variable set and unset              |
+
 ## Removed upstream workflows
 
 These publish upstream's releases or maintain its repository, so they would fail
