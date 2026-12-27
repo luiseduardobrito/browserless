@@ -301,6 +301,12 @@ abstract class BasicHTTPRoute<
    * hook is ran after any "global" hooks have run.
    */
   before?: (req: Req, res: http.ServerResponse) => Promise<boolean>;
+
+  /**
+   * Optional limiter timeout, in milliseconds, for a request to this route.
+   * Return undefined to use the `timeout` query parameter or server default.
+   */
+  limiterTimeout?: (req: Req) => number | undefined;
 }
 
 /**
@@ -817,6 +823,7 @@ export const BrowserlessChromiumRoutes = {
   ChromiumPlaywrightWebSocketRoute: 'ChromiumPlaywrightWebSocketRoute',
   ChromiumScrapePostRoute: 'ChromiumScrapePostRoute',
   ChromiumScreenshotPostRoute: 'ChromiumScreenshotPostRoute',
+  ChromiumSolvePostRoute: 'ChromiumSolvePostRoute',
 };
 
 export const BrowserlessFirefoxRoutes = {

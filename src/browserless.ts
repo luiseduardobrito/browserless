@@ -43,6 +43,7 @@ import {
   safeParse,
 } from '@browserless.io/browserless';
 import { EventEmitter } from 'events';
+import { getStealthChromium } from './browsers/stealth-chromium.js';
 import { readFile } from 'fs/promises';
 import { userInfo } from 'os';
 
@@ -543,6 +544,7 @@ export class Browserless extends EventEmitter {
   }
 
   public async start() {
+    getStealthChromium();
     if (!this.config.getToken()) {
       if (this.config.getStrictTokenUse()) {
         throw new InvalidConfig(

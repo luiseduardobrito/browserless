@@ -2,6 +2,10 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## This Is a Fork
+
+This repository is a fork of [browserless/browserless](https://github.com/browserless/browserless). Read [FORK.md](FORK.md) before changing code: it has the rules for changes and lists every difference from upstream. Update it when you add, remove or alter one. The rest of this file comes from upstream.
+
 ## Project Overview
 
 Browserless is a headless browser service that allows remote clients to connect and execute browser automation via Docker. It supports Puppeteer and Playwright libraries, and provides REST APIs for PDF generation, screenshots, scraping, and more.
