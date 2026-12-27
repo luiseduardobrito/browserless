@@ -54,10 +54,10 @@ the stealth defaults don't apply to them.
 `EXPOSE_ERRORS=true` puts the cause of a 500 back in the response, for clients
 that read it. See [STEALTH.md](STEALTH.md#variables).
 
-| File                        | Change                                             |
-| --------------------------- | -------------------------------------------------- |
-| `src/server.ts` (edited)    | `handleErrorRequest` returns the error text if set |
-| `src/expose-errors.spec.ts` | Tests with the variable set and unset              |
+| File                                              | Change                                             |
+| ------------------------------------------------- | -------------------------------------------------- |
+| `src/server.ts` (edited)                          | `handleErrorRequest` returns the error text if set |
+| `src/routes/chromium/tests/expose-errors.spec.ts` | Tests with the variable set and unset              |
 
 ## Removed upstream workflows
 
