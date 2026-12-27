@@ -53,6 +53,12 @@ To turn stealth off in the image, set `STEALTH_CHROMIUM=false`. Outside Docker,
 Playwright's Chromium must be installed even when a path is set, because the
 server checks for it at startup.
 
+`EXPOSE_ERRORS=true` works with or without stealth. Upstream answers unexpected
+failures with only `Internal Server Error` since about 2.52. This returns the
+cause instead, as older versions did, such as `net::ERR_NAME_NOT_RESOLVED`. The
+text can contain page addresses or internal paths, so turn it on only if you
+trust everyone who has the token.
+
 ## Client settings
 
 The server can't change what the client's library does. In Puppeteer, connect
@@ -73,6 +79,10 @@ curl -X POST 'http://localhost:3000/chromium/solve?token=<secret>' \
   -H 'Content-Type: application/json' \
   -d '{"url": "https://example.com", "timeout": 60000}'
 ```
+
+Don't combine it with browserless's own `launch={"stealth":true}` option. In a
+test of four sites, every solve on three of them then timed out, and every solve
+without it worked.
 
 `timeout` is in milliseconds: 60000 by default, 600000 at most. It replaces the
 server's `TIMEOUT` for this route, unless you pass `?timeout=` in the URL. In
