@@ -229,7 +229,13 @@ class BasePlaywright extends EventEmitter {
     const versionedPw = await this.config.loadPwVersion(pwVersion!);
     const executablePath = await this.resolveExecutablePath(pwVersion!);
     const opts = this.makeLaunchOptions(
-      withStealthDefaults(options, executablePath),
+      withStealthDefaults(
+        options,
+        executablePath,
+        this.playwrightBrowserType === PlaywrightBrowserTypes.chromium &&
+          executablePath !== chromeExecutablePath() &&
+          executablePath !== edgeExecutablePath(),
+      ),
       pwVersion,
     );
     const sandbox =

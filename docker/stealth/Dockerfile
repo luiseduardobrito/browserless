@@ -26,12 +26,14 @@ RUN curl -fsSL --retry 3 "$BROWSER_URL" -o /tmp/browser.tar.xz && \
 COPY docker/stealth/LICENSE.fingerprint-chromium /opt/stealth/LICENSE
 
 # ============================================================
-# Runtime stage: the unchanged Chromium image plus the browser.
+# Runtime stage: the unchanged Chromium image plus the optional browser.
 # ============================================================
 FROM $CHROMIUM_IMAGE
 
 COPY --from=browser /opt/stealth /opt/stealth
 
-ENV STEALTH_CHROMIUM_PATH=/opt/stealth/chrome
-# Don't add --fingerprint: Cloudflare blocks sessions that use it. See STEALTH.md.
-ENV STEALTH_CHROMIUM_ARGS='["--timezone=America/Sao_Paulo"]'
+# Stock Chromium by default. To use fingerprint-chromium instead, run with
+# -e STEALTH_CHROMIUM_PATH=/opt/stealth/chrome. See STEALTH.md.
+ENV STEALTH_CHROMIUM=true
+# Match this to the location of the server's IP address.
+ENV TZ=America/Sao_Paulo

@@ -449,7 +449,11 @@ export class ChromiumCDP extends EventEmitter {
     stealth,
   }: BrowserLauncherOptions): Promise<Browser> {
     await this.config.assertBrowserEgressIsolation();
-    options = withStealthDefaults(options, this.executablePath);
+    options = withStealthDefaults(
+      options,
+      this.executablePath,
+      this.executablePath === playwright.chromium.executablePath(),
+    );
     this.port = await getPort();
     this.logger.debug(`${this.constructor.name} got open port ${this.port}`);
 

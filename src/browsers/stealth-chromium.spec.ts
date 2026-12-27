@@ -5,6 +5,9 @@ import {
   ChromiumCDP,
   ChromiumPlaywright,
   Config,
+  EdgeCDP,
+  EdgePlaywright,
+  FirefoxPlaywright,
   InvalidConfig,
   Logger,
 } from '@browserless.io/browserless';
@@ -17,22 +20,27 @@ import { getStealthChromium } from './stealth-chromium.js';
 
 // Any executable file will do: these tests never start it.
 const stealthPath = process.execPath;
-const vars = ['STEALTH_CHROMIUM_PATH', 'STEALTH_CHROMIUM_ARGS'] as const;
+const vars = [
+  'STEALTH_CHROMIUM_PATH',
+  'STEALTH_CHROMIUM_ARGS',
+  'STEALTH_CHROMIUM',
+] as const;
+const hideWebdriver = '--disable-blink-features=AutomationControlled';
 
 describe('Stealth Chromium', () => {
   // Private: restoring the shared sandbox would undo other specs' spies.
   const sinon = createSandbox();
   const original = vars.map((name) => process.env[name]);
 
-  const setEnv = (path?: string, args?: string) =>
-    [path, args].forEach((value, i) => {
+  const setEnv = (path?: string, args?: string, enabled?: string) =>
+    [path, args, enabled].forEach((value, i) => {
       if (value === undefined) delete process.env[vars[i]];
       else process.env[vars[i]] = value;
     });
 
   afterEach(() => {
     sinon.restore();
-    setEnv(...(original as [string?, string?]));
+    setEnv(...(original as [string?, string?, string?]));
   });
 
   const launchCDP = async (Browser: typeof ChromiumCDP, options = {}) => {
@@ -50,7 +58,7 @@ describe('Stealth Chromium', () => {
   };
 
   const launchPlaywright = async (
-    Browser: typeof ChromiumPlaywright,
+    Browser: typeof ChromiumPlaywright | typeof FirefoxPlaywright,
     options = {},
   ) => {
     const launchServer = sinon.stub().rejects(new Error('stop'));
@@ -60,6 +68,7 @@ describe('Stealth Chromium', () => {
         executablePath: () => '/playwright/chromium',
         launchServer,
       },
+      firefox: { executablePath: () => '/playwright/firefox', launchServer },
     } as unknown as typeof playwright);
     const browser = new Browser({
       config,
@@ -83,6 +92,12 @@ describe('Stealth Chromium', () => {
       );
       expect(options).to.not.have.property('headless');
       expect(options.args).to.not.include('--fingerprint=1');
+      expect(options.args).to.not.include(hideWebdriver);
+    });
+
+    it('stays off with STEALTH_CHROMIUM=false', () => {
+      setEnv(undefined, undefined, 'false');
+      expect(getStealthChromium()).to.equal(null);
     });
 
     it('leaves Playwright launches headless', async () => {
@@ -94,7 +109,82 @@ describe('Stealth Chromium', () => {
     });
   });
 
-  describe('when set', () => {
+  describe('with STEALTH_CHROMIUM=true and no path', () => {
+    beforeEach(() => setEnv(undefined, '["--lang=pt-BR"]', 'true'));
+
+    it('applies to the bundled browser', async () => {
+      const options = await launchCDP(ChromiumCDP);
+
+      expect(options.executablePath).to.equal(
+        playwright.chromium.executablePath(),
+      );
+      expect(options.headless).to.equal(false);
+      expect(options.args).to.include.members([hideWebdriver, '--lang=pt-BR']);
+      expect(options.ignoreDefaultArgs).to.include.members([
+        '--enable-automation',
+        '--disable-ipc-flooding-protection',
+        '--disable-popup-blocking',
+      ]);
+      expect(options.defaultViewport).to.equal(null);
+    });
+
+    it('keeps the viewport of the client', async () => {
+      const defaultViewport = { height: 700, width: 900 };
+      const options = await launchCDP(ChromiumCDP, { defaultViewport });
+      expect(options.defaultViewport).to.deep.equal(defaultViewport);
+    });
+
+    it('applies to Playwright Chromium', async () => {
+      const options = await launchPlaywright(ChromiumPlaywright);
+
+      expect(options.executablePath).to.equal('/playwright/chromium');
+      expect(options.headless).to.equal(false);
+      expect(options.args).to.include.members([hideWebdriver, '--lang=pt-BR']);
+      expect(options.ignoreDefaultArgs).to.include('--enable-automation');
+    });
+
+    it('keeps the ignoreDefaultArgs of the client', async () => {
+      const list = await launchCDP(ChromiumCDP, {
+        ignoreDefaultArgs: ['--mute-audio'],
+      });
+      expect(list.ignoreDefaultArgs).to.include.members([
+        '--mute-audio',
+        '--enable-automation',
+      ]);
+      sinon.restore();
+
+      const all = await launchCDP(ChromiumCDP, { ignoreDefaultArgs: true });
+      expect(all.ignoreDefaultArgs).to.equal(true);
+    });
+
+    it('does not apply to Chrome, Edge or Firefox', async () => {
+      for (const Browser of [ChromeCDP, EdgeCDP]) {
+        const options = await launchCDP(Browser);
+        expect(options).to.not.have.property('headless');
+        expect(options.args).to.not.include(hideWebdriver);
+        sinon.restore();
+      }
+      for (const Browser of [
+        ChromePlaywright,
+        EdgePlaywright,
+        FirefoxPlaywright,
+      ]) {
+        const options = await launchPlaywright(Browser);
+        expect(options).to.not.have.property('ignoreDefaultArgs');
+        expect(options.args).to.not.include(hideWebdriver);
+        sinon.restore();
+      }
+    });
+
+    it('uses the path when both are set', async () => {
+      setEnv(stealthPath, undefined, 'true');
+      const options = await launchCDP(ChromiumCDP);
+      expect(options.executablePath).to.equal(stealthPath);
+      expect(options.args).to.include(hideWebdriver);
+    });
+  });
+
+  describe('with a path', () => {
     beforeEach(() => setEnv(stealthPath, '["--fingerprint=1","--lang=pt-BR"]'));
 
     it('launches headful, with client args after the defaults', async () => {
