@@ -27,6 +27,10 @@ const MAX_TIMEOUT_MS = 10 * 60_000;
 // Room to launch the browser and write the response before the limiter's own
 // timeout ends the request.
 const LIMITER_MARGIN_MS = 15_000;
+const POLL_MS = 500;
+// Pages with ads never go idle, so this is how long most of them wait. Their
+// text stopped changing within 2 s when measured.
+const SETTLE_MS = 5_000;
 
 export interface BodySchema {
   /**
@@ -153,9 +157,16 @@ export default class ChromiumSolvePostRoute extends BrowserHTTPRoute<ChromiumCDP
         page
           .waitForNetworkIdle({
             idleTime: 500,
-            timeout: Math.min(remaining(), 10_000),
+            timeout: Math.min(remaining(), SETTLE_MS),
           })
           .catch(noop);
+
+      const waitUntilClear = async (ms: number) => {
+        const until = Math.min(deadline, Date.now() + ms);
+        while (isChallenged() && Date.now() < until) {
+          await sleep(Math.min(remaining(), POLL_MS));
+        }
+      };
 
       if (!isChallenged()) await settle();
 
@@ -163,7 +174,7 @@ export default class ChromiumSolvePostRoute extends BrowserHTTPRoute<ChromiumCDP
         if (Date.now() >= deadline) {
           throw timedOut('the challenge was still showing.');
         }
-        await sleep(Math.min(remaining(), 5_000 + Math.random() * 2_000));
+        await waitUntilClear(5_000 + Math.random() * 2_000);
 
         if (isChallenged() && Date.now() < deadline) {
           logger.debug('Challenge is still showing, pressing Tab and Space');
