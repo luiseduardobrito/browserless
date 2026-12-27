@@ -143,6 +143,7 @@ export enum HTTPRoutes {
   chromiumPerformance = '/chromium/performance?(/)',
   chromiumScrape = '/chromium/scrape?(/)',
   chromiumScreenshot = '/chromium/screenshot?(/)',
+  chromiumSolve = '/chromium/solve?(/)',
   content = '/content?(/)',
   download = '/download?(/)',
   function = '/function?(/)',

@@ -21,6 +21,7 @@ import { browserlessChromiumDisabledFeatures } from '../config.js';
 import { makeDefaultScreenInfoArg } from '../utils.js';
 import path from 'path';
 
+import { getStealthChromium, withStealthDefaults } from './stealth-chromium.js';
 import { applySandboxPolicy } from './sandbox.js';
 
 enum PlaywrightBrowserTypes {
@@ -226,8 +227,11 @@ class BasePlaywright extends EventEmitter {
     this.logger.debug(`Launching ${this.constructor.name} Handler`);
 
     const versionedPw = await this.config.loadPwVersion(pwVersion!);
-    const opts = this.makeLaunchOptions(options, pwVersion);
     const executablePath = await this.resolveExecutablePath(pwVersion!);
+    const opts = this.makeLaunchOptions(
+      withStealthDefaults(options, executablePath),
+      pwVersion,
+    );
     const sandbox =
       this.playwrightBrowserType === PlaywrightBrowserTypes.chromium &&
       this.config.getChromeSandbox();
@@ -690,6 +694,10 @@ class BasePlaywright extends EventEmitter {
 
 export class ChromiumPlaywright extends BasePlaywright {
   protected playwrightBrowserType = PlaywrightBrowserTypes.chromium;
+
+  protected async resolveExecutablePath(pwVersion: string): Promise<string> {
+    return getStealthChromium()?.path ?? super.resolveExecutablePath(pwVersion);
+  }
 }
 
 export class ChromePlaywright extends ChromiumPlaywright {

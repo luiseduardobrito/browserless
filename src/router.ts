@@ -458,7 +458,7 @@ export class Router extends EventEmitter {
               void this.releaseTimedOutBrowser(req);
             }
           },
-          this.getTimeout.bind(this),
+          (req) => route.limiterTimeout?.(req) ?? this.getTimeout(req),
           route.bypassLimits?.bind(route),
           route,
           (req) => this.rejectFreshIfWithdrawn(route, req),

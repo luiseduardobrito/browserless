@@ -30,6 +30,7 @@ import { readlinkSync } from 'fs';
 import { rm } from 'fs/promises';
 
 import { SANDBOX_DISABLING_ARGS, applySandboxPolicy } from './sandbox.js';
+import { getStealthChromium, withStealthDefaults } from './stealth-chromium.js';
 import { bridgeCDPContexts } from './cdp-context-bridge.js';
 
 // @zorilla/puppeteer-extra's types still expect puppeteer's long-removed
@@ -112,7 +113,8 @@ export class ChromiumCDP extends EventEmitter {
   protected port?: number;
   protected logger: Logger;
   protected proxy = httpProxy.createProxyServer();
-  protected executablePath = playwright.chromium.executablePath();
+  protected executablePath =
+    getStealthChromium()?.path ?? playwright.chromium.executablePath();
   protected keepUntilMS = 0;
   private readonly handleTargetCreated = (target: Target) =>
     this.onTargetCreated(target);
@@ -447,6 +449,7 @@ export class ChromiumCDP extends EventEmitter {
     stealth,
   }: BrowserLauncherOptions): Promise<Browser> {
     await this.config.assertBrowserEgressIsolation();
+    options = withStealthDefaults(options, this.executablePath);
     this.port = await getPort();
     this.logger.debug(`${this.constructor.name} got open port ${this.port}`);
 
