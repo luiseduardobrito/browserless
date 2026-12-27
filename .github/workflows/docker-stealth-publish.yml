@@ -1,0 +1,67 @@
+name: Publish Stealth Image
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-stealth-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    # Forks only: upstream has its own publishing workflows.
+    if: github.repository != 'browserless/browserless' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      # Copy verified assets into the base image; never pass credentials to Docker.
+      - name: Install latest adblock release
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/install-adblock.js
+
+      # docker/chromium/Dockerfile names its base by registry path, so the local
+      # build uses that name too. It is never pushed.
+      - name: Build the images
+        run: |
+          docker build --build-arg NODE_VERSION="$(cat .nvmrc)" \
+            -f docker/base/Dockerfile -t ghcr.io/browserless/base:local .
+          docker build --build-arg VERSION=local \
+            -f docker/chromium/Dockerfile -t browserless-chromium:local .
+          docker build --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            -f docker/stealth/Dockerfile -t browserless-stealth:local .
+
+      # --no-package: otherwise mocha adds package.json's glob and runs every spec.
+      - name: Test the stealth image
+        run: |
+          docker run --rm --ipc=host -e CI=true --entrypoint ./scripts/test.sh \
+            browserless-stealth:local --no-package \
+            build/browsers/stealth-chromium.spec.js \
+            build/routes/chromium/tests/solve.spec.js
+
+      - name: Log in to the Container registry
+        uses: docker/login-action@v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Push the image
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/browserless-stealth"
+          for tag in "$GITHUB_SHA" latest; do
+            docker tag browserless-stealth:local "$image:$tag"
+            docker push "$image:$tag"
+          done
