@@ -19,7 +19,7 @@ import {
   noop,
   sleep,
 } from '@browserless.io/browserless';
-import { HTTPResponse, TimeoutError } from 'puppeteer-core';
+import { HTTPResponse, Page, TimeoutError } from 'puppeteer-core';
 import { ServerResponse } from 'http';
 
 const DEFAULT_TIMEOUT_MS = 60_000;
@@ -42,6 +42,12 @@ export interface BodySchema {
    * How long, in milliseconds, to wait for the page. Defaults to 60000.
    */
   timeout?: number;
+
+  /**
+   * The user and password answered to a login the page asks for, or the
+   * proxy given in the launch options does.
+   */
+  authenticate?: Parameters<Page['authenticate']>[0];
 }
 
 export interface QuerySchema extends SystemQueryParameters {
@@ -106,7 +112,7 @@ export default class ChromiumSolvePostRoute extends BrowserHTTPRoute<ChromiumCDP
     logger: Logger,
     browser: ChromiumCDP,
   ): Promise<void> {
-    const { url, timeout } = (req.body ?? {}) as BodySchema;
+    const { url, timeout, authenticate } = (req.body ?? {}) as BodySchema;
 
     if (!url || !/^https?:$/.test(URL.parse(url)?.protocol ?? '')) {
       throw new BadRequest(`"url" must be an http or https URL.`);
@@ -131,6 +137,7 @@ export default class ChromiumSolvePostRoute extends BrowserHTTPRoute<ChromiumCDP
 
     const page = await browser.newPage();
     try {
+      if (authenticate) await page.authenticate(authenticate);
       let latest: HTTPResponse | null = null;
       page.on('response', (response) => {
         if (
