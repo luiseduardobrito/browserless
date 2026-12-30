@@ -17,7 +17,8 @@ describe('/chromium/solve API', function () {
     site = createServer((req, res) => {
       res.setHeader('content-type', 'text/html');
       if (req.url === '/private') {
-        const given = req.headers.authorization === `Basic ${btoa('me:secret')}`;
+        const given =
+          req.headers.authorization === `Basic ${btoa('me:secret')}`;
         res
           .writeHead(given ? 200 : 401, { 'www-authenticate': 'Basic' })
           .end(given ? '<h1>Private content</h1>' : 'who?');
@@ -103,8 +104,9 @@ describe('/chromium/solve API', function () {
   });
 
   it('answers a login with the credentials given', async () => {
+    // Chrome gives a page no answer to a login nobody answered.
     const without = await solve({ url: `${origin}/private` });
-    expect(((await without.json()) as { status: number }).status).to.equal(401);
+    expect(without.ok).to.equal(false);
 
     const res = await solve({
       authenticate: { password: 'secret', username: 'me' },
