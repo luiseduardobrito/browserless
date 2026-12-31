@@ -16,7 +16,13 @@ describe('/chromium/solve API', function () {
   before(async () => {
     site = createServer((req, res) => {
       res.setHeader('content-type', 'text/html');
-      if (req.url === '/blocked') {
+      if (req.url === '/private') {
+        const given =
+          req.headers.authorization === `Basic ${btoa('me:secret')}`;
+        res
+          .writeHead(given ? 200 : 401, { 'www-authenticate': 'Basic' })
+          .end(given ? '<h1>Private content</h1>' : 'who?');
+      } else if (req.url === '/blocked') {
         res.writeHead(403).end('blocked');
       } else if (
         req.url === '/stuck' ||
@@ -95,6 +101,21 @@ describe('/chromium/solve API', function () {
     expect(body.html).to.include('Real content');
     expect(body.userAgent).to.include('Mozilla');
     await waitForNoSessions();
+  });
+
+  it('answers a login with the credentials given', async () => {
+    // Chrome gives a page no answer to a login nobody answered.
+    const without = await solve({ url: `${origin}/private` });
+    expect(without.ok).to.equal(false);
+
+    const res = await solve({
+      authenticate: { password: 'secret', username: 'me' },
+      url: `${origin}/private`,
+    });
+    expect(res.status).to.equal(200);
+    const body = (await res.json()) as { html: string; status: number };
+    expect(body.status).to.equal(200);
+    expect(body.html).to.contain('Private content');
   });
 
   it('clears a challenge with the keyboard', async () => {
